@@ -1230,8 +1230,9 @@ typedef struct SmsGameApi {
 	/* (API 1.8; check size) FLUDD says `text` in his balloon on the HUD, as with the game's own hints (with his
 	   voice), whether Mario has FLUDD now or not: ASCII, '\n' starts a line (wrap it yourself: about 30
 	   letters a line, 3 lines), up to 1000 bytes (copied). It closes after `seconds` (0 or less: as long as the
-	   game's own would stay up). A game message wanting the balloon takes it over. 1 shown, 0 not now (another
-	   message is up, or no stage is being played): ask again later. */
+	   game's own would stay up). A mod's text up already is replaced at once (a count of 3, 2, 1 keeps
+	   up). A game message wanting the balloon takes it over. 1 shown, 0 not now (the game's own message is up,
+	   or no stage is being played): ask again later. */
 	int (*fludd_says)(const char* text, float seconds);
 } SmsGameApi;
 
