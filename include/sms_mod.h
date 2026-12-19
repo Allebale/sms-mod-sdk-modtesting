@@ -940,7 +940,8 @@ typedef struct SmsEvTalk {
 	const char* text;  /* SMS_TALK_MESSAGE or SMS_TALK_START (an NPC with no message of its own): set
 	                      to show this text in the balloon in place of the message's own (copied; ASCII; its words wrapped to the balloon's
 	                      30-character lines, \n for a line of its own, every 3 lines a page).
-	                      A game without it shows the message's own (Allebale's game, snowman-enemy). */
+	                      Only on a game with SMS_API_HAS(api, parts): an older game's SmsEvTalk ends at
+	                      `last` (it has no size), so setting it there writes past the event. */
 } SmsEvTalk;
 
 /* SmsEvPause.kind (API 1.5) */
@@ -1535,7 +1536,7 @@ typedef struct SmsAudioApi {
 	   volume, `volume` 1 as recorded. Copied: the mod's memory may go. A
 	   few at once; the oldest makes way. 1 played. */
 	int (*play_clip)(const int16_t* pcm, int frames, int rate, float volume);
-	/* (Check size reaches it; Allebale's game, snowman-enemy.) Music of the mod's own: 16-bit stereo PCM
+	/* (Check size reaches it.) Music of the mod's own: 16-bit stereo PCM
 	   (left, right interleaved; `frames` pairs at `rate` a second), played over the game's sound at the
 	   music's volume, `volume` 1 as recorded, looping from its end back to frame `loop_from`, held still
 	   while the game is paused. Copied. One at a time: a new one takes the place of the last; NULL stops
