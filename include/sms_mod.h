@@ -28,7 +28,7 @@
  * checks a function is there with SMS_API_HAS before calling it. A new major
  * version is an incompatible change; the game refuses mods of another major.
  *
- * Pre-releases: v1.8.0-beta.1, -beta.2, ... lead to v1.8.0. A beta has the
+ * Pre-releases: v1.9.0-beta.1, -beta.2, ... lead to v1.9.0. A beta has the
  * next minor version and SMS_MOD_API_PRERELEASE its number; what a beta added
  * may still change before the release, so a mod built against one is rebuilt
  * against the release (the game warns of a mod built against another beta).
@@ -40,9 +40,9 @@
 #include <stdint.h>
 
 #define SMS_MOD_API_MAJOR 1
-#define SMS_MOD_API_MINOR 8
+#define SMS_MOD_API_MINOR 9
 /* 0 in a release; N in the pre-release vMAJOR.MINOR.0-beta.N (API 1.5) */
-#define SMS_MOD_API_PRERELEASE 1
+#define SMS_MOD_API_PRERELEASE 0
 #define SMS_MOD_API_VERSION ((uint32_t)SMS_MOD_API_MAJOR << 16 | SMS_MOD_API_MINOR)
 
 #if defined(_WIN32)
@@ -140,7 +140,9 @@ typedef enum SmsEventType {
 	   changed (scripted play, input remapping). SmsEvPadRead. */
 	SMS_EV_PAD_READ = 12,
 	/* A key went down or up in the game's window. Consumable: consume it and
-	   neither later mods nor the game's controls see it. SmsEvKey. */
+	   neither later mods nor the game's controls see it (a key let go still
+	   reaches the game's controls, API 1.8, so none is left held there).
+	   SmsEvKey. */
 	SMS_EV_KEY = 13,
 	/* A camera cutscene was asked for. SmsEvCutscene. */
 	SMS_EV_CUTSCENE = 14,
@@ -847,12 +849,14 @@ typedef struct SmsEvShineSetup {
 	const char* model;
 } SmsEvShineSetup;
 
-/* SmsEvItemSetup.game_model (API 1.8): another coin's model, from the
-   stage's files. A stage that lacks the file leaves the coin's own. */
+/* SmsEvItemSetup.game_model (API 1.8): another coin's model, or a
+   Shine's, from the stage's files. A stage that lacks the file leaves the
+   coin's own. */
 #define SMS_GAME_MODEL_NONE      0 /* the coin's own (or `model`) */
 #define SMS_GAME_MODEL_COIN      1
 #define SMS_GAME_MODEL_RED_COIN  2
 #define SMS_GAME_MODEL_BLUE_COIN 3
+#define SMS_GAME_MODEL_SHINE     4 /* the Shine's; its effects: game->object_particle */
 
 /* SMS_EV_ITEM_SETUP (API 1.8) */
 typedef struct SmsEvItemSetup {
@@ -871,13 +875,15 @@ typedef struct SmsEvItemSetup {
 	   of the mod's: a path relative to the mod's folder (core->mod_dir), or
 	   a full one; a model that cannot be loaded leaves the game's. Coins
 	   play no animation of their own (the game turns them), so a model
-	   that shows without one will do (a 1-up mushroom's does; the game's
-	   Shine model does not show on a coin). Several items may name the
-	   same file: it is loaded once a stage. */
+	   that shows without one will do (a 1-up mushroom's, a Shine's). Its
+	   joints are placed as the model's file has them (API 1.8; before,
+	   only the first, so only a one-joint model showed whole), and
+	   game->object_particle puts effects on them. Several items may name
+	   the same file: it is loaded once a stage. */
 	const char* model;
-	/* Or another coin's model (SMS_GAME_MODEL_*), so a mod need not carry
-	   the game's files: a blue coin that holds something drawn as a red
-	   coin, say. `model` comes first when both are set. Changeable. */
+	/* Or another coin's model, or a Shine's (SMS_GAME_MODEL_*), so a mod
+	   need not carry the game's files: a blue coin that holds something
+	   drawn as a red coin, say. `model` comes first when both are set. Changeable. */
 	int game_model;
 } SmsEvItemSetup;
 
@@ -895,7 +901,11 @@ typedef struct SmsEvYoshiEgg {
 typedef struct SmsEvEpisodeShine {
 	int area;    /* the world's area (game->state's numbers) */
 	int episode; /* 0..7 */
-	int shine;   /* the Shine (0..119); changeable */
+	int shine;   /* the Shine (0..119, or -1 none: never collected); changeable.
+	                The game has names for Shines 0..69 only: an episode
+	                standing for another (or none) shows no name unless a mod
+	                names it (world->set_episode_name, API 1.8; before,
+	                a wrong one) */
 } SmsEvEpisodeShine;
 
 typedef struct SmsEvFlag {
@@ -927,6 +937,11 @@ typedef struct SmsEvTalk {
 	uint32_t message;  /* SMS_TALK_MESSAGE: the message's id, as the stage's script asks for
 	                      it; changeable (another of the stage's or the game's messages) */
 	int last;          /* SMS_TALK_MESSAGE: the talk ends after this one */
+	const char* text;  /* SMS_TALK_MESSAGE or SMS_TALK_START (an NPC with no message of its own): set
+	                      to show this text in the balloon in place of the message's own (copied; ASCII; its words wrapped to the balloon's
+	                      30-character lines, \n for a line of its own, every 3 lines a page).
+	                      Only on a game with SMS_API_HAS(api, parts): an older game's SmsEvTalk ends at
+	                      `last` (it has no size), so setting it there writes past the event. */
 } SmsEvTalk;
 
 /* SmsEvPause.kind (API 1.5) */
@@ -1058,6 +1073,11 @@ typedef struct SmsCoreApi {
 	   (the lua mod hosts "lua"). One host a runtime; script mods load after
 	   every native mod, and stop before their host unloads. */
 	int (*host_runtime)(SmsMod* host, const char* runtime, SmsScriptStartFn start, SmsScriptStopFn stop, void* user);
+	/* (API 1.9; check size) Another mod loaded (on=1) or unloaded (0) for this session only: its switch in the
+	   Mods menu and the switches saved are left as they are, so the next start is as the player set it. It
+	   happens at the next frame, so is_loaded says so from then. A mod that switches one on for a while (a level
+	   that needs it) switches it off again after. 1 asked, 0 not: no such mod, or `id` is the asking mod's own. */
+	int (*set_mod_on)(SmsMod* mod, const char* id, int on);
 } SmsCoreApi;
 
 typedef struct SmsGameState {
@@ -1163,7 +1183,8 @@ typedef struct SmsGameApi {
 	   make of that colour; a model's own colour animation sets it again as
 	   it plays (set it every tick to keep it). The colours are the model's:
 	   every object of the same model shares them (all the Shines given the
-	   same model file, say). 0 when the object has no model. */
+	   same model file, say). 0 when the object has no model (yet: a coin
+	   at SMS_EV_ITEM_SETUP). */
 	int (*object_set_color)(SmsObject obj, int which, SmsColor color);
 	/* API 1.8: one object drawn in a colour (0xRRGGBBAA), however its model
 	   is shared: its shading kept (a mid-grey part takes the colour as it
@@ -1171,11 +1192,15 @@ typedef struct SmsGameApi {
 	   towards it (0 off, 255 fully). Every part of its model, its
 	   reflections too; its particles are not. Kept until it is set again
 	   or the stage changes, whatever the model's colour animations do.
-	   0 when the object has no model. */
+	   An actor that has not made its model yet (a coin at
+	   SMS_EV_ITEM_SETUP) takes the colour once it has. 0 when the object
+	   has no model and is no actor. */
 	int (*object_set_tint)(SmsObject obj, SmsColor color);
 	/* API 1.8: one of the game's particle effects (its number, as the
 	   game's PARTICLE_* in the decomp's Particles.hpp, docs/MODDING.md) at
-	   a point, as the game plays them. 1 played. */
+	   a point, as the game plays them. 1 played. The game's lasting effects
+	   (253 to 466, 486 to 504) are kept by their owner, so for them use
+	   object_particle: played here one may go on for good. */
 	int (*particle)(uint32_t id, const SmsVec3* at);
 	/* API 1.8: the stage's map (its walls, floors, roofs) between a and b:
 	   1 and where it first meets it into hit (may be NULL), 0 clear. */
@@ -1198,6 +1223,26 @@ typedef struct SmsGameApi {
 	   keeps Mario: where it is put (`out`) and the wall's way out (`normal`, may be NULL). 1 when a
 	   wall moved it, 0 not (out is at). */
 	int (*out_of_walls)(const SmsVec3* at, float radius, SmsVec3* out, SmsVec3* normal);
+	/* (API 1.8; check size) One of the game's particle effects on an
+	   object, following it as it moves, as the game puts its own on its
+	   actors: at its model's joint `joint` (0 its first; a Shine's model has
+	   its effects on joint 2), or -1 at its position. The game's lasting
+	   effects (PARTICLE_* 253 to 466 and 486 to 504: a Shine's
+	   MS_SHINE_SENKO, _KIRA, _PROMI, _BOW, say) go on only while asked for:
+	   ask every tick (SMS_EV_TICK) to keep one, stop and it goes. Each such
+	   effect is on 32 objects at most at once (the game's own among them),
+	   and none on an object out of view (it starts again when seen). Any
+	   other effect plays once from the object, following it. 1 played or
+	   kept, 0 not: no such actor or joint, the actor gone or hidden, the
+	   effect not in this stage, or no room for it. */
+	int (*object_particle)(SmsObject obj, uint32_t id, int joint);
+	/* (API 1.9; check size) FLUDD says `text` in his balloon on the HUD, as with the game's own hints (with his
+	   voice), whether Mario has FLUDD now or not: ASCII, '\n' starts a line (wrap it yourself: about 30
+	   letters a line, 3 lines), up to 1000 bytes (copied). It closes after `seconds` (0 or less: as long as the
+	   game's own would stay up). A mod's text up already is replaced at once (a count of 3, 2, 1 keeps
+	   up). A game message wanting the balloon takes it over. 1 shown, 0 not now (the game's own message is up,
+	   or no stage is being played): ask again later. */
+	int (*fludd_says)(const char* text, float seconds);
 } SmsGameApi;
 
 /* game->object_set_color's `which` (API 1.5) */
@@ -1297,11 +1342,23 @@ typedef struct SmsPlayerApi {
 	   reaching 0 loses a life. Under water it takes air instead. 0 when there
 	   is no Mario. */
 	int (*hurt)(int points);
+	/* (API 1.9; check size) Mario drawn laid along the ground under him (on=1), as in the game's own slides
+	   down a slope (his model turned to the ground's slant, and lifted onto it), whatever he is doing: a slide
+	   of a mod's own on a hill, so he is not drawn level, half in the slope. 0: as the game draws him. Each
+	   player's; a mod's goes when it unloads. 0 when there is no Mario. */
+	int (*set_ground_tilt)(int on);
+	/* (API 1.9; check size) The game's own slide motion (mSlideVel, units a frame, x and z; y unused) while
+	   Mario slides on his belly or slips: it moves him on, and the game takes him as still sliding (on flat
+	   ground its slide stops, and he gets up, once that motion has died away), so a mod keeping a slide going
+	   sets it each frame. 0 when there is no Mario. */
+	int (*set_slide_velocity)(const SmsVec3* vel);
 } SmsPlayerApi;
 
 /* player->set_hidden_parts (API 1.5) */
 #define SMS_PLAYER_PART_HEAD  1u /* his head: face, hair and cap */
 #define SMS_PLAYER_PART_FLUDD 2u /* FLUDD (it still sprays) */
+#define SMS_PLAYER_PART_CAP   4u /* his cap, or the hair drawn without it, left out in every view (not
+                                      the diving helmet): a hat of a mod's own in its place */
 
 typedef struct SmsCamera {
 	uint32_t size;
@@ -1380,6 +1437,12 @@ typedef struct SmsDrawApi {
 	   above, at the bottom anchors) the ones other mods took there this
 	   frame, so panels never overlap. Returns 0 if it does not fit. */
 	int (*hud_slot)(SmsMod* mod, int anchor, float w, float h, SmsRect* out);
+	/* (API 1.9; check size) A texture (.bti) of the player's own disc as an
+	   image: the disc file `file` itself ("data/x.bti"), or, with `member`,
+	   a file inside that archive ("data/game_6.szs", "timg/x.bti"). A mod
+	   shows the game's art without carrying it. 0 if there is no such file or
+	   it is not a texture; freed like any image. Reads the disc: load once. */
+	SmsImage (*image_from_disc)(SmsMod* mod, const char* file, const char* member);
 } SmsDrawApi;
 
 typedef struct SmsPad {
@@ -1407,7 +1470,12 @@ typedef struct SmsInputApi {
 	int (*bind_key)(SmsMod* mod, const char* action, const char* default_key);
 	/* Take the controllers and keyboard from the game while a menu is open:
 	   the game sees nothing pressed and keys reach only you. Returns 0 if
-	   another mod has them. Release with on = 0. */
+	   another mod has them. Release with on = 0. A menu read with key_down
+	   without it shares the keys with the game: they move Mario and work
+	   its menus (a key of a game control: the arrows, Enter's Start), and
+	   split-screen co-op takes them for the keyboard player's, player 1;
+	   keys pressed while captured are neither. Keys let go still reach the
+	   game (API 1.8), so a key held as the menu opens is not left held. */
 	int (*capture)(SmsMod* mod, int on);
 	/* The id of the mod that has them, or NULL. */
 	const char* (*captured_by)(void);
@@ -1474,6 +1542,13 @@ typedef struct SmsAudioApi {
 	   volume, `volume` 1 as recorded. Copied: the mod's memory may go. A
 	   few at once; the oldest makes way. 1 played. */
 	int (*play_clip)(const int16_t* pcm, int frames, int rate, float volume);
+	/* (Check size reaches it.) Music of the mod's own: 16-bit stereo PCM
+	   (left, right interleaved; `frames` pairs at `rate` a second), played over the game's sound at the
+	   music's volume, `volume` 1 as recorded, looping from its end back to frame `loop_from`, held still
+	   while the game is paused. Copied. One at a time: a new one takes the place of the last; NULL stops
+	   it; the same music again keeps its place (its volume changed). The game's own music is silent
+	   while it plays. 1 done. */
+	int (*play_music)(const int16_t* lr, int frames, int rate, int loop_from, float volume);
 } SmsAudioApi;
 
 /* The game's own objects, for mods built against the decomp's headers with
@@ -1849,7 +1924,7 @@ typedef struct SmsWorldApi {
 	   returns its length, 0 when there is none). Episodes count from 0. */
 	int (*episode_count)(int area);
 	int (*episode_shine)(int area, int episode);
-	int (*episode_name)(int area, int episode, char* out, int size);
+	int (*episode_name)(int area, int episode, char* out, int size); /* a mod's name first (set_episode_name) */
 	/* The episode the world's episode select offers first: the one after
 	   the newest whose Shine the file has (the first with none; the last
 	   when that is had). -1: no episodes. */
@@ -1867,6 +1942,25 @@ typedef struct SmsWorldApi {
 	int (*play_cutscene)(const char* name, const SmsVec3* focus, int frames);
 	/* A cutscene (the game's or a mod's) or a talk is on now. */
 	int (*cutscene_playing)(void);
+	/* (API 1.8; check size) An episode's name as the mod has it, in
+	   place of the game's: what the episode select and the pause menu show
+	   for it (in the game's font), episode_name gives, and a save state
+	   made in it is listed with.
+	   Any of the world's areas names the world; episodes count from 0. The
+	   Shine the episode stands for (SMS_EV_EPISODE_SHINE) is not changed,
+	   and it still says whether the episode shows collected: a mod that
+	   sends an episode to another stage names it so, and answers
+	   SMS_EV_EPISODE_SHINE with that stage's Shine (or -1, none). `name` is
+	   UTF-8, one line (a line break is a space, other control characters
+	   are left out), up to 127 bytes as the game writes it (the select
+	   wraps one longer than its line, about 40 letters); a letter the game's font
+	   lacks (beyond Latin-1) shows as '?', curly quotes, dashes and the
+	   ellipsis as their plain ones. NULL or "" clears the mod's own name.
+	   One name an episode: the one set last; a mod's names go when it
+	   unloads, and are not saved (set them as the mod loads). 1 set or
+	   cleared, 0 not: no such episode, another mod's name to clear, or a
+	   Super Mario Eclipse build. */
+	int (*set_episode_name)(SmsMod* mod, int area, int episode, const char* name);
 } SmsWorldApi;
 
 /* Files (API 1.5, SMS_API_HAS(api, files)): the mod's own, beside
@@ -2256,6 +2350,145 @@ enum {
 	SMS_BLEND_ADD = 2    /* added to what is behind it: light, glow, flames */
 };
 
+/* ------------------------------------------------------------------ a model's parts */
+
+/* api->parts (SMS_API_HAS(api, parts), and check its magic): an actor's model by its parts, for a
+ * mod's own things worn or held (models->draw at a joint) and colours of its own on one part.
+ * Works on any actor with a model (characters, enemies, items). The table comes right after
+ * `models`; a build with other tables between (Remastered: reflections and grass) has it later, so a
+ * mod for both looks for its magic in the pointers after `models`. */
+#define SMS_PARTS_MAGIC 0x53545250u /* "PRTS" */
+typedef struct SmsPartsApi {
+	uint32_t size;
+	uint32_t magic; /* SMS_PARTS_MAGIC */
+	/* Where joint `name` of its model is in the world as it was last posed (rows: x, y, z, its axes
+	   in the first three columns, scaled as the model is, its place in the last), into out; NULL or
+	   "" its first joint. 1 found, 0 not (no such joint, no model). A Pianta's head: "kubi" (x up,
+	   y forward); a Strollin' Stu's body: "body" (the same). */
+	int (*joint)(SmsObject actor, const char* name, float out[3][4]);
+	/* How many joints its model has, and the name of the index-th (NULL past the last). */
+	int (*joint_count)(SmsObject actor);
+	const char* (*joint_name)(SmsObject actor, int index);
+	/* The parts of this one actor's model drawn with a material whose name holds `material` ("fuku"
+	   a Pianta's clothes; NULL or "" every part) drawn in a colour, as game->object_set_tint draws a
+	   whole model (its shading kept, alpha how far towards it, 0 back to its own). Kept until set
+	   again or the stage changes. Returns how many parts. */
+	int (*tint)(SmsObject actor, const char* material, SmsColor color);
+	/* Its materials' names: how many, and the index-th (NULL past the last). */
+	int (*material_count)(SmsObject actor);
+	const char* (*material_name)(SmsObject actor, int index);
+	/* (Check size reaches it.) The player's own models, which are no stage objects, as a handle the
+	   functions above take: SMS_PARTS_MARIO, SMS_PARTS_YOSHI (NULL till he has hatched) or
+	   SMS_PARTS_FLUDD. Not an object: give it to no other function. NULL none. */
+	SmsObject (*player_part)(int which);
+	/* Yoshi's body colour whatever fruit he last ate, as he shows it (color.a 0: the fruit's again).
+	   Kept till set again. */
+	int (*yoshi_color)(SmsColor color);
+	/* (Check size reaches it.) The parts of this one model drawn with a material whose name holds
+	   `material` (NULL or "" every part) left out of drawing (hidden 1) or drawn again (0). Kept until
+	   set again; on a model shared by many actors, it holds for all of them. Returns how many parts. */
+	int (*hide)(SmsObject actor, const char* material, int hidden);
+	/* (Check size reaches it.) Its model's vertex positions, as the model file has them (a vertex on one
+	   joint in that joint's frame, as it stands at rest): how many, one into out, and one moved to p.
+	   On a model shared by many actors, a move holds for all of them, until set again (put back what
+	   you move when you are done). 1 done, 0 not (no such vertex or model). */
+	int (*vertex_count)(SmsObject actor);
+	int (*vertex)(SmsObject actor, int index, float out[3]);
+	int (*set_vertex)(SmsObject actor, int index, const float p[3]);
+	/* (Check size reaches it.) Joint `name` of its model, and every joint under it, shrunk to nothing as
+	   the model is posed (hidden 1), so the parts on them are not seen; or shown again (0). This one
+	   actor's own models only (a character's far and close ones alike). Kept until set again or the
+	   stage changes. 1 done, 0 not (no such joint). A Pianta's palm-leaf hair: "yashi_jnt",
+	   "leafL_jnt" and "leafR_jnt". */
+	int (*hide_joint)(SmsObject actor, const char* name, int hidden);
+	/* (Check size reaches it.) What a character wears that is a model of its own (12 places: a Pianta's
+	   hat, glasses, moustache and the like): the model's name at place `index` ("hatA_model"; NULL if it
+	   wears nothing there), and that one left off (hidden 1: neither drawn nor moved) or put back (0).
+	   This one character only; kept until set again or the stage changes. 1 done, 0 not. */
+	const char* (*worn_name)(SmsObject actor, int index);
+	int (*hide_worn)(SmsObject actor, int index, int hidden);
+	/* (Check size reaches it.) Its models' animations held still (frozen 1), every one of them (skeletal, morph,
+	   colour, texture) kept at the frame it is at now, whatever its own code plays, so it stands as still as a
+	   picture; or let go (0). Its movement is not stopped (hold it with actor->set_velocity and set_position).
+	   Kept until let go or the stage changes. 1 done, 0 not (no actor, no model, or 64 already held). */
+	int (*freeze_anim)(SmsObject actor, int frozen);
+	/* A picture of the game's HUD shown as one of the mod's: the layout's picture pane named `pane` (up to 4
+	   characters: "c_ic" the coin counter's coin, "s_ic" the Shines', "d_ic" the blue coins') drawn with
+	   `rgba` (8 bits each, w x h, powers of two from 4 to 256, rows from the top; copied) from the HUD's next
+	   draw, in every stage after. rgba NULL: the game's own again from the next stage. 1 done. */
+	int (*hud_picture)(const char* pane, const uint8_t* rgba, int w, int h);
+} SmsPartsApi;
+#define SMS_PARTS_MARIO 0
+#define SMS_PARTS_YOSHI 1
+#define SMS_PARTS_FLUDD 2
+
+/* ------------------------------------------------------------------ custom levels */
+
+/* api->levels (SMS_API_HAS(api, levels), and check its magic): the custom levels installed (World
+ * editor levels, each a folder in the launcher's levels folder), and going to one. A custom level
+ * plays in a stage slot the disc leaves empty, with Shines of its own ("special Shines") that never
+ * count toward the save file's. The table comes right after `parts`; a build with other tables
+ * between has it later, so look for its magic in the pointers after `models`. */
+#define SMS_LEVELS_MAGIC 0x534C564Cu /* "LVLS" */
+typedef struct SmsLevelInfo {
+	uint32_t size; /* sizeof(SmsLevelInfo), set before asking */
+	char id[64];
+	char name[64];
+	char author[64];
+	char description[256];
+	char folder[260];   /* its folder: picture.png there is its picture, if it has one */
+	int shines;         /* how many Shines it has (0: not known) */
+	int blue_coins;     /* how many blue coins */
+	int got_shines;     /* how many of its Shines this save file has */
+	int got_blue_coins;
+} SmsLevelInfo;
+typedef struct SmsLevelsApi {
+	uint32_t size;
+	uint32_t magic; /* SMS_LEVELS_MAGIC */
+	/* How many custom levels are installed (looked for again each call), and the index-th, into out
+	   (out->size set). 1 done, 0 no such level. Sorted by name. */
+	int (*count)(void);
+	int (*info)(int index, SmsLevelInfo* out);
+	/* Takes Mario to the index-th level now, as a stage exit does (the next stage load is there).
+	   Only while a stage is being played. 1 done, 0 not. */
+	int (*enter)(int index);
+	/* The index of the level Mario is in, or -1. */
+	int (*current)(void);
+	/* Every custom level's Shines this save file has. */
+	int (*special_shines)(void);
+	/* 1: after a Shine in a level with episodes the next episode whose Shine Mario lacks starts (every
+	   one got: back as before), and a lost life in a custom level starts its stage again; 0: back
+	   where Mario came from for both (the default). Kept until changed, not saved: set it at load.
+	   Check size (offsetof) before using these two. */
+	void (*set_after_shine)(int next_episode);
+	int (*after_shine)(void);
+} SmsLevelsApi;
+
+/* ------------------------------------------------------------------ api->bodies: solid shapes of a mod's own
+ * Ground and walls a mod makes and moves (a floating raft, a lift, a see-saw): the game's moving
+ * collision, as its own moving platforms have. Mario stands on one, bumps into it and is carried up and
+ * down with it; he is not carried across (a body that slides goes from under him). Look for its magic in
+ * the pointers after `models`. */
+#define SMS_BODIES_MAGIC 0x53444F42u /* "BODS" */
+typedef uint32_t SmsBody; /* a body made with bodies->create; 0 = none */
+typedef struct SmsBodiesApi {
+	uint32_t size;
+	uint32_t magic; /* SMS_BODIES_MAGIC */
+	/* A body of `triangles` triangles (3 corners each, in its own units, in an order where
+	   (b - a) x (c - a) points out to the side Mario is on), copied, at most 1024. `ground` is its collision type as the stage's ground
+	   has them (TBGCheckData::mBGType: 0 plain, 3 ice, 0x0100 water...). Solid once placed; it lasts for
+	   this stage (gone when the stage changes or the mod unloads). 0 when it could not be made. */
+	SmsBody (*create)(SmsMod* mod, const SmsVec3* corners, int triangles, uint32_t ground);
+	/* Where it is now: `place` turns and moves its corners into the world, as models->draw's place
+	   (rows: x y z, the fourth column where its origin goes). It stays there until placed again. */
+	int (*place)(SmsBody body, const float place[3][4]);
+	/* Out of the world (not solid) until placed again, or gone for good. */
+	int (*hide)(SmsBody body);
+	int (*destroy)(SmsMod* mod, SmsBody body);
+	/* Whether the player (0; 1 split-screen co-op's player 2) stands on it now: 1 yes, 0 no. */
+	int (*standing)(SmsBody body, int player);
+} SmsBodiesApi;
+
 /* ------------------------------------------------------------------ reflections (combined-plus) */
 
 /* api->reflections (SMS_API_HAS(api, reflections)): the port's puddle and
@@ -2319,7 +2552,7 @@ typedef struct SmsReflectionsApi {
 /* api->grass (SMS_API_HAS(api, grass), and check its magic): Super Mario Sunshine
  * Remastered's 3D Grass, for a mod's own effects on it. Nothing here does
  * anything by itself, or with 3D Grass off. A mod built with another SDK finds
- * the table right after `reflections` (two pointers after `models`). */
+ * the table right after `reflections` (five pointers after `models` since API 1.9; two before it). */
 #define SMS_GRASS_MAGIC 0x53524747u /* "GGRS" */
 typedef struct SmsGrassApi {
 	uint32_t size;
@@ -2365,6 +2598,10 @@ struct SmsApi {
 	const SmsWaterApi* water;       /* API 1.8 (SMS_API_HAS(api, water)) */
 	const SmsActorApi* actor;       /* API 1.8 (SMS_API_HAS(api, actor)) */
 	const SmsModelApi* models;      /* API 1.8 (SMS_API_HAS(api, models)) */
+	const SmsPartsApi* parts;       /* API 1.9 (SMS_API_HAS(api, parts); check its magic) */
+	const SmsLevelsApi* levels;     /* API 1.9 (SMS_API_HAS(api, levels); check its magic) */
+	const SmsBodiesApi* bodies;     /* API 1.9 (SMS_API_HAS(api, bodies); check its magic) */
+
 	const SmsReflectionsApi* reflections; /* combined-plus (SMS_API_HAS(api, reflections)) */
 	const SmsGrassApi* grass;       /* Remastered (SMS_API_HAS(api, grass); check its magic) */
 };
