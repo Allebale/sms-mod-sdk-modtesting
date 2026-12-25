@@ -1380,6 +1380,11 @@ typedef struct SmsCameraApi {
 	   when it is in front of the camera. depth (may be NULL): distance along
 	   the view. */
 	int (*world_to_canvas)(const SmsVec3* p, float* x, float* y, float* depth);
+	/* (API 1.8; check size: SMS_API_HAS(api->camera, behind)) The game's camera put behind Mario at
+	   once, looking along `yaw` (degrees, as SmsPlayer.yaw), at its usual height and distance, as
+	   the game does after its own warps: for a mod that moves him somewhere else and turns him. 0 when
+	   there is no camera, or it is not following him (a cutscene, a fixed camera). */
+	int (*behind)(float yaw);
 } SmsCameraApi;
 
 typedef enum SmsAnchor {
