@@ -2239,6 +2239,11 @@ typedef struct SmsActorApi {
 	   about its y (all 0: as it was). With set_model_scale's size. Kept until set to 0 or the stage changes. 1
 	   done. */
 	int (*set_model_turn)(SmsObject actor, float x, float y, float z);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) Its model drawn see-through: `alpha` 1 as it
+	   was, 0 not seen, between mixed over what is behind it (writing no depth), with its tint if it has
+	   one. Its own model only (not what it wears: parts->hide_worn). Kept until set to 1 or the stage
+	   changes. 1 done. */
+	int (*set_model_alpha)(SmsObject actor, float alpha);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
