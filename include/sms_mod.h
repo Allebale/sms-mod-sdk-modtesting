@@ -2261,6 +2261,10 @@ typedef struct SmsActorApi {
 	   enemies the game makes during play too (those actor->copy cannot copy). `actor` itself when it is
 	   defeated (it comes back: a respawn). The enemy, or NULL. */
 	SmsObject (*appear)(SmsObject actor, const SmsVec3* at);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) Its animations run `speed` (0.1 to 8)
+	   times as fast (its moves that wait for them too: a Pokey's jumps, a Blooper's steps); 1 as they
+	   were. Until the stage changes (at most 256 actors at once). 1 done. */
+	int (*set_anim_speed)(SmsObject actor, float speed);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
