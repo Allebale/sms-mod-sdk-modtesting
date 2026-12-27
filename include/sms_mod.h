@@ -2258,7 +2258,8 @@ typedef struct SmsActorApi {
 	/* (Check size reaches it; Allebale's game, snowman-enemy.) Another enemy of `actor`'s kind brought out at
 	   `at`, as the game brings one out of goo or a generator: one of its kind waiting (defeated) if there is
 	   one, else a new one made (at most 128 a stage, none once the stage's memory runs low). Works for
-	   enemies the game makes during play too (those actor->copy cannot copy). The enemy, or NULL. */
+	   enemies the game makes during play too (those actor->copy cannot copy). `actor` itself when it is
+	   defeated (it comes back: a respawn). The enemy, or NULL. */
 	SmsObject (*appear)(SmsObject actor, const SmsVec3* at);
 } SmsActorApi;
 
