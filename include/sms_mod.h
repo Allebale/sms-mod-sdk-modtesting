@@ -2229,6 +2229,16 @@ typedef struct SmsActorApi {
 	float (*gravity)(SmsObject actor);
 	/* The game's own effect on it this tick (ask each tick it lasts): SMS_EFFECT_*. 1 done. */
 	int (*effect)(SmsObject actor, int effect);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) Its own behaviour held (still 1): the game
+	   neither moves it nor runs what it does (it cannot walk, attack or hurt), but draws it where it is, so a
+	   mod can move it (set_position) and turn it; let go (0) it carries on. Kept until let go or the stage
+	   changes. 1 done. */
+	int (*set_still)(SmsObject actor, int still);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) Its model turned about its middle, after its
+	   own turn, as it is posed each frame: `x` degrees about the world's x, then `z` about its z, then `y`
+	   about its y (all 0: as it was). With set_model_scale's size. Kept until set to 0 or the stage changes. 1
+	   done. */
+	int (*set_model_turn)(SmsObject actor, float x, float y, float z);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
