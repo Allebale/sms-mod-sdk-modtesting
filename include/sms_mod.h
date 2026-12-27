@@ -2244,6 +2244,11 @@ typedef struct SmsActorApi {
 	   one. Its own model only (not what it wears: parts->hide_worn). Kept until set to 1 or the stage
 	   changes. 1 done. */
 	int (*set_model_alpha)(SmsObject actor, float alpha);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) A copy of one of the stage's objects (an enemy,
+	   a platform: one the stage's file made, not one made during play) at `at`, turned `yaw` degrees, made as
+	   the stage made it: it moves, hits and is hit as the rest. This game only (not made for other players).
+	   At most 128 a stage, and none once the stage's memory runs low. The copy, or NULL. */
+	SmsObject (*copy)(SmsObject actor, const SmsVec3* at, float yaw);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
