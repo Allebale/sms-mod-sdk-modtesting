@@ -2249,6 +2249,12 @@ typedef struct SmsActorApi {
 	   the stage made it: it moves, hits and is hit as the rest. This game only (not made for other players).
 	   At most 128 a stage, and none once the stage's memory runs low. The copy, or NULL. */
 	SmsObject (*copy)(SmsObject actor, const SmsVec3* at, float yaw);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) How far and how soon an enemy sees Mario:
+	   its kind's search parameters (shared by all of that kind in the stage) at `scale` (0.1 to 10) times
+	   the stage's own: search and give-up distances and heights times it, sight angles too (up to all
+	   round), search and attack waits divided by it. 1 puts them back. Until the stage changes. 1 done,
+	   0 when it is no enemy with such parameters. */
+	int (*set_alertness)(SmsObject actor, float scale);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
