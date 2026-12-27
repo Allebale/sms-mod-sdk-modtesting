@@ -2255,6 +2255,11 @@ typedef struct SmsActorApi {
 	   round), search and attack waits divided by it. 1 puts them back. Until the stage changes. 1 done,
 	   0 when it is no enemy with such parameters. */
 	int (*set_alertness)(SmsObject actor, float scale);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) Another enemy of `actor`'s kind brought out at
+	   `at`, as the game brings one out of goo or a generator: one of its kind waiting (defeated) if there is
+	   one, else a new one made (at most 128 a stage, none once the stage's memory runs low). Works for
+	   enemies the game makes during play too (those actor->copy cannot copy). The enemy, or NULL. */
+	SmsObject (*appear)(SmsObject actor, const SmsVec3* at);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
