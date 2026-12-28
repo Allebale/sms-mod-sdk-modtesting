@@ -1247,6 +1247,11 @@ typedef struct SmsGameApi {
 	   with the Polish pack; without it, unmarked). Curly quotes, dashes and the ellipsis show as plain ones;
 	   other characters as '?'. An older game shows every letter beyond ASCII as '?'. */
 	const char* (*language)(void);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) As object_set_tint, but a coat: the colour
+	   over all of it, its light parts too (white gloves, a face), darker where its shading is (a coat of
+	   paint, blood); the colour's alpha how much. Mario too (his body, hands, cap and hair). 0 clears it
+	   (and a tint). 1 done. */
+	int (*object_set_coat)(SmsObject obj, SmsColor color);
 } SmsGameApi;
 
 /* game->object_set_color's `which` (API 1.5) */
