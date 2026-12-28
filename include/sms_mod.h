@@ -2272,6 +2272,9 @@ typedef struct SmsActorApi {
 	/* (Check size reaches it; Allebale's game, snowman-enemy.) The game's class of it ("THamuKuri",
 	   "TKumokun"...), "" when it is none of the game's actors. Kept as long as the game runs. */
 	const char* (*class_name)(SmsObject actor);
+	/* (Check size reaches it.) The game's class of the manager it belongs to ("TKinopioManager",
+	   "TPeachManager": characters are all one class, TBaseNPC, their managers tell them apart), "" none. */
+	const char* (*manager_class)(SmsObject actor);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
