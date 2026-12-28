@@ -2265,6 +2265,10 @@ typedef struct SmsActorApi {
 	   times as fast (its moves that wait for them too: a Pokey's jumps, a Blooper's steps); 1 as they
 	   were. Until the stage changes (at most 256 actors at once). 1 done. */
 	int (*set_anim_speed)(SmsObject actor, float speed);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) Its model's main colours, from its
+	   textures: up to `max` (4 at most), the most of it first, each colour's alpha how much of the
+	   model it is (out of 255). The number written, 0 with nothing to go by. */
+	int (*colors)(SmsObject actor, SmsColor* out, int max);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
