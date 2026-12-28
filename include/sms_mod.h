@@ -2269,6 +2269,9 @@ typedef struct SmsActorApi {
 	   textures: up to `max` (4 at most), the most of it first, each colour's alpha how much of the
 	   model it is (out of 255). The number written, 0 with nothing to go by. */
 	int (*colors)(SmsObject actor, SmsColor* out, int max);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) The game's class of it ("THamuKuri",
+	   "TKumokun"...), "" when it is none of the game's actors. Kept as long as the game runs. */
+	const char* (*class_name)(SmsObject actor);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
