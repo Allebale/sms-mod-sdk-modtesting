@@ -1252,6 +1252,12 @@ typedef struct SmsGameApi {
 	   paint, blood); the colour's alpha how much. Mario too (his body, hands, cap and hair). 0 clears it
 	   (and a tint). 1 done. */
 	int (*object_set_coat)(SmsObject obj, SmsColor color);
+	/* (Check size reaches it; Allebale's game, snowman-enemy.) The stage's own goop of one kind
+	   (SMS_GOOP_KIND_*) drawn in a colour (0xRRGGBBAA, the alpha how strongly; 0 its own), its shading kept,
+	   so its kinds can be told apart by more than the stage's colours. This game only, multiplayer or not;
+	   kept over stages until set again (set 0 when the mod unloads). Goop a server mod painted in a tint
+	   (SMS_CMD_GOOP) keeps that tint. 1 done. */
+	int (*goop_kind_tint)(int kind, SmsColor color);
 } SmsGameApi;
 
 /* game->object_set_color's `which` (API 1.5) */
@@ -1826,6 +1832,12 @@ typedef enum SmsCmdType {
 #define SMS_GOOP_CLEAN 1 /* the disc cleaned */
 #define SMS_GOOP_TINT  2 /* tint i[1] in colour i[2] (0xRRGGBBAA; 0 the goop's own) */
 #define SMS_GOOP_TINTS 64 /* tints 0 (the stage's own goop) to 63 */
+/* The kinds of goop (game->goop_kind_tint) */
+#define SMS_GOOP_KIND_STICKY   0 /* the sticky goop that sinks Mario (most of it) */
+#define SMS_GOOP_KIND_FIRE     1 /* burning goop */
+#define SMS_GOOP_KIND_SLIPPERY 2
+#define SMS_GOOP_KIND_ELECTRIC 4
+#define SMS_GOOP_KIND_DEADLY   5 /* sinks Mario at once */
 /* SMS_CMD_GOOP's i[3] bits */
 #define SMS_GOOP_AT_HEIGHT 1u /* only the surface near f[1] (within about 64 units) */
 
