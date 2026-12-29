@@ -1241,7 +1241,9 @@ typedef struct SmsGameApi {
 	   letters a line, 3 lines), up to 1000 bytes (copied). It closes after `seconds` (0 or less: as long as the
 	   game's own would stay up). A mod's text up already is replaced at once (a count of 3, 2, 1 keeps
 	   up). A game message wanting the balloon takes it over. 1 shown, 0 not now (the game's own message is up,
-	   or no stage is being played): ask again later. */
+	   or no stage is being played): ask again later.
+	   With `text` null (API 1.10) nothing is said: 1 when the balloons (this and SmsEvTalk.text's) show the
+	   letters of the language pack in use, one with fonts of its own (see game->language), 0 when not. */
 	int (*fludd_says)(const char* text, float seconds);
 	/* (API 1.10; check size) The language the game's text is in, lower case: "en" (the disc's own), or the
 	   language pack's code ("fr", "de", "es", "it", "pl", "pt-br", "sv"; Super Mario Eclipse's packs end in
@@ -1249,7 +1251,10 @@ typedef struct SmsGameApi {
 	   Mods menu (option labels and choices) draw the letters of those languages (accents, rings, cedillas,
 	   ogoneks, strokes), and SmsEvTalk.text and fludd_says show them in the game's font (Polish letters only
 	   with the Polish pack; without it, unmarked). Curly quotes, dashes and the ellipsis show as plain ones;
-	   other characters as '?'. An older game shows every letter beyond ASCII as '?'. */
+	   other characters as '?'. An older game shows every letter beyond ASCII as '?'.
+	   A language pack with fonts of its own ("uk", "ru", "ko", "hi", "ar", "ja", "zh") has its letters in the
+	   two balloons only (not draw->text or the Mods menu), those its letters.txt lists: a text with any other
+	   letter shows '?'. Arabic is given joined and from left to right, as it is drawn. */
 	const char* (*language)(void);
 } SmsGameApi;
 

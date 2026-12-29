@@ -7,6 +7,7 @@ Pre-releases (`v1.5.0-beta.1`, `-beta.2`, ...) lead to a release and are listed 
 ## 1.10.0 (in development)
 
 - `game->language()` (check `size`): the language the game's text is in, lower case: `"en"`, or the language pack's code (`"fr"`, `"de"`, `"es"`, `"it"`, `"pl"`, `"pt-br"`, `"sv"`; Super Mario Eclipse's end in `"-eclipse"`). A game with it takes UTF-8 in a mod's text: `draw->text` and the Mods menu draw the letters of those languages (accents, rings, cedillas, ogoneks, strokes), and `SmsEvTalk.text` and `fludd_says` show them in the game's font. An older game shows them as `?`.
+- `SmsEvTalk.text` and `fludd_says` also show the letters of a language pack with fonts of its own (Ukrainian, Russian, Korean, Hindi, Arabic, Japanese, Chinese...), when the pack has its `letters.txt` and every letter of the text is in it. `game->fludd_says(NULL, 0)` says whether they can: 1, or 0 (also on an older game). Arabic is given as it is drawn: joined, from left to right.
 
 ## 1.9.0
 
