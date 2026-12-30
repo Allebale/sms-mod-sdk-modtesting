@@ -2329,8 +2329,12 @@ typedef struct SmsActorApi {
 	int (*set_bite)(SmsObject actor, const SmsBite* bite);
 	/* (Check size reaches it.) The box of the part of its model that hangs on joint `joint` (0 to
 	   parts->joint_count - 1) alone: its corners `low` and `high` in the joint's frame, and that frame as it is
-	   posed now (to the world). 1; 0 with no such joint, or nothing on it. */
+	   posed now (to the world). 1; 0 with no such joint, or nothing on it. (A part that bends over several joints is
+	   not in its joint's box: mesh_points knows where that is.) */
 	int (*joint_box)(SmsObject actor, int joint, float frame[3][4], SmsVec3* low, SmsVec3* high);
+	/* (Check size reaches it.) Places on its model as it is posed now, bends and all, in the world: up to `most` of
+	   its vertices, spread over all of it. How many were written. */
+	int (*mesh_points)(SmsObject actor, SmsVec3* out, int most);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
