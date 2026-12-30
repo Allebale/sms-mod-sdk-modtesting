@@ -10,6 +10,10 @@ Pre-releases (`v1.5.0-beta.1`, `-beta.2`, ...) lead to a release and are listed 
 - `actor->copy(actor, at, yaw)` and `actor->appear(actor, at)` (check `size`): a copy of one of the stage's objects at a place, and another enemy of a kind brought out as the game brings one out of goo or a generator (a defeated one itself: a respawn).
 - `actor->set_alertness(actor, scale)` and `actor->set_anim_speed(actor, speed)` (check `size`): how far and how soon an enemy's kind sees Mario, and an actor's animations faster or slower (the moves that wait for them too).
 - `actor->colors(actor, out, max)`, `class_name(actor)`, `manager_class(actor)` (check `size`): an actor's model's main colours, the game's class of it, and of its manager (characters are all one class; their managers tell them apart).
+- `actor->set_cut(actor, cut)` (check `size`): an actor's model cut in two by a plane (`SmsCut`: a point on it and its normal, how each half is moved, the colour of its inside), as it is drawn; NULL makes it whole.
+- `actor->set_bite(actor, bite)` (check `size`): a ragged hole taken out of an actor's model, its wall drawn as torn flesh (`SmsBite`); NULL makes it whole.
+- `actor->joint_box(actor, joint, frame, &low, &high)` (check `size`): the box of the part of an actor's model on one joint, and that joint's frame.
+- `actor->mesh_points(actor, out, most)` (check `size`): places on an actor's model as it is posed now, bends and all.
 - `game->object_set_tint` takes Mario too (his body, hands, cap and hair); `game->object_set_coat(obj, color)` (check `size`): a tint over an object's light parts too, as a coat of paint.
 - `game->language()` (check `size`): the language the game's text is in ("en", or the language pack's code).
 

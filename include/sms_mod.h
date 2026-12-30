@@ -2182,6 +2182,27 @@ typedef struct SmsWaterApi {
 
 typedef struct SmsWaterMeter SmsWaterMeter; /* (API 1.8, below) */
 
+/* actor->set_cut: a point on the plane and its normal (world), how the half on the normal's side and the
+   other are moved (world: three rows, the last column the offset), the inside's colour */
+typedef struct SmsCut {
+	SmsVec3 at, normal;
+	float above[3][4], below[3][4];
+	SmsColor inside;
+} SmsCut;
+
+/* actor->set_bite. `frame`: the bite's own space to the world (a turn and an offset, no scaling): the rest is in it, so
+   turned with the body the hole keeps its shape. */
+typedef struct SmsBite {
+	float frame[3][4];
+	SmsVec3 at[4];       /* the balls... */
+	float radius[4];     /* ...run together; 0: not used */
+	SmsVec3 body, reach; /* the body's rough shape, an egg (its middle, its reach each way): the flesh is only in it */
+	float rough;         /* how ragged its edge is (a length, over 0) */
+	float thick;         /* how far through the body can be at most */
+	float loose;         /* what sticks out of the egg's upper half this near the hole is gone too (0 nothing) */
+	SmsColor inside;     /* the flesh (its alpha is not used) */
+} SmsBite;
+
 typedef struct SmsActorApi {
 	uint32_t size;
 	/* Its speed, units a tick. 0: not an actor that moves. */
@@ -2294,6 +2315,23 @@ typedef struct SmsActorApi {
 	/* (API 1.10; check size) The game's class of the manager it belongs to ("TKinopioManager",
 	   "TPeachManager": characters are all one class, TBaseNPC, their managers tell them apart), "" none. */
 	const char* (*manager_class)(SmsObject actor);
+	/* (API 1.10; check size) Its model cut in two by a plane, each half moved as `cut` says, and what
+	   colour its inside is; as it is drawn only (its collision stays one). Set it again each tick to move
+	   the halves; NULL makes it whole. 1 when it has a model. */
+	int (*set_cut)(SmsObject actor, const SmsCut* cut);
+	/* (API 1.10; check size) A bite taken out of its model: a ragged hole of a few balls run together, its
+	   wall drawn as torn flesh and the skin round it soaked in the same colour; as it is drawn only (its
+	   collision stays whole). Set it again each tick to have it follow the model; NULL makes it whole (as does
+	   a new stage). At most 32 at once. 1 when it has a model. */
+	int (*set_bite)(SmsObject actor, const SmsBite* bite);
+	/* (API 1.10; check size) The box of the part of its model that hangs on joint `joint` (0 to
+	   parts->joint_count - 1) alone: its corners `low` and `high` in the joint's frame, and that frame as it is
+	   posed now (to the world). 1; 0 with no such joint, or nothing on it. (A part that bends over several joints is
+	   not in its joint's box: mesh_points knows where that is.) */
+	int (*joint_box)(SmsObject actor, int joint, float frame[3][4], SmsVec3* low, SmsVec3* high);
+	/* (API 1.10; check size) Places on its model as it is posed now, bends and all, in the world: up to `most` of
+	   its vertices, spread over all of it. How many were written. */
+	int (*mesh_points)(SmsObject actor, SmsVec3* out, int most);
 } SmsActorApi;
 
 /* actor->effect (API 1.8) */
