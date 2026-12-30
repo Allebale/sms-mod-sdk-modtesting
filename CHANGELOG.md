@@ -9,6 +9,8 @@ Pre-releases (`v1.5.0-beta.1`, `-beta.2`, ...) lead to a release and are listed 
 ### 1.8.0-beta.3
 
 - `actor->set_cut(actor, cut)` (check `size`): an actor's model cut in two by a plane (`SmsCut`: a point on it and its normal, how each half is moved, the colour of its inside), as it is drawn; NULL makes it whole.
+- `actor->set_bite(actor, bite)` (check `size`): a ragged hole taken out of an actor's model, its wall drawn as torn flesh (`SmsBite`); NULL makes it whole.
+- `actor->joint_box(actor, joint, frame, &low, &high)` (check `size`): the box of the part of an actor's model on one joint, and that joint's frame.
 - `player->play_anim(name, speed)` (check `size`): one of Mario's own animations played once over what he is doing, by its file's name (`fence_punch`, `door_kick`, `jkick`...).
 - `game->object_particle(obj, id, joint)` (check `size`): one of the game's particle effects on an object, following it, at its model's joint or at its position (-1), as the game puts its own on its actors. The game's lasting effects (253 to 466, 486 to 504) go on while asked for each tick; others play once. A coin given a Shine's model gets a Shine's sparkles this way (`PARTICLE_MS_SHINE_SENKO`, `_KIRA`, `_PROMI`, `_BOW` on joint 2). In Lua, `sms.object_particle(obj, id, joint)`.
 - `SMS_EV_ITEM_SETUP`'s `model`: a model of several joints shows whole on a coin, each joint placed as its file has it (only the first was: the game's Shine model drew nothing on a coin). `game_model` `SMS_GAME_MODEL_SHINE` gives a coin the game's Shine model without the mod carrying it; in Lua `game_model = "shine"`.
